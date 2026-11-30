@@ -32,7 +32,9 @@ ck "全文件 operating-points-v2 链接数" "$(grep -c 'operating-points-v2 = <
 
 echo "-- IOMMU compatible 形态（T68M 共 8 个：7 双串 + fe043e00 单串）"
 ck "双串 rk3568-iommu+iommu-v2" "$(grep -c 'rk3568-iommu.*rockchip,iommu-v2' "$TMP/d.dts" || true)" "7"
-ck "单串 rk3568-iommu（仅 fe043e00）" "$(grep -c 'compatible = \"rockchip,rk3568-iommu\"' "$TMP/d.dts" || true)" "1"
+# dtc ≤1.7.0 把 stringlist 输出成 "a\0b"，1.7.2 起改成 "a", "b"；
+# 无锚点子串匹配会把 7 个双串行一并算进来（→8），故用「同行含 rk3568-iommu 且不含 iommu-v2」统计
+ck "单串 rk3568-iommu（仅 fe043e00）" "$(awk '/compatible = "rockchip,rk3568-iommu"/ && !/iommu-v2/' "$TMP/d.dts" | wc -l | tr -d ' ')" "1"
 ck "孤串 iommu-v2（内核不认=0）" "$(grep -c 'compatible = \"rockchip,iommu-v2\"' "$TMP/d.dts" || true)" "0"
 
 echo "-- rkvdec@fdf80200：官方锁频形态"
